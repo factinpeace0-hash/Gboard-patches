@@ -27,8 +27,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url='https://www.apkmirror.com/wp-content/themes/APKMirror/download.php?forcebaseapk=true&id=16801278&key=f08a2b9d1a3d0b847b05c0c7b9bf87a069d2f9a9'
-          curl --fail --location --retry 2 --user-agent 'Mozilla/5.0' "$url" -o gboard.apk
+          page='https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-5-4-993608717-release/gboard-the-google-keyboard-18-5-4-993608717-release-arm64-v8a-3-android-apk-download/'
+          curl --fail --location --retry 2 --user-agent 'Mozilla/5.0' --cookie-jar cookies.txt --cookie cookies.txt "$page" -o download-page.html
+          url="$(grep -oE 'https://www\\.apkmirror\\.com/wp-content/themes/APKMirror/download\\.php\\?forcebaseapk=true[^"'"'"' ]+' download-page.html | head -n 1)"
+          if [ -z "$url" ]; then
+            url="$(grep -oE '/wp-content/themes/APKMirror/download\\.php\\?forcebaseapk=true[^"'"'"' ]+' download-page.html | head -n 1)"
+            url="https://www.apkmirror.com$url"
+          fi
+          test -n "$url"
+          echo "Resolved APKMirror download endpoint."
+          curl --fail --location --retry 2 --referer "$page" --cookie cookies.txt --user-agent 'Mozilla/5.0' "$url" -o gboard.apk
           file gboard.apk
           test "$(stat -c%s gboard.apk)" -gt 50000000
 
